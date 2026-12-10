@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  fullName     String
+  passwordHash String
+  role         String   @default("user") // "user" | "admin"
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  reportedItems    Item[]         @relation("ReporterItems")
+  approvedHandovers HandoverToken[] @relation("AdminApprovals")
+  notifications    Notification[]
+  auditLogs        AuditLog[]
+
+  @@index([email])
+  @@index([role])
+}
+
+model Zone {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  buildingCode String
+  latitude     Float
+  longitude    Float
+  deskLocation String
+  createdAt    DateTime @default(now())
+
+  items Item[]
+
+  @@index([buildingCode])
+}
+
+model Item {
+  id           String   @id @default(uuid())
+  reporterId   String
+  type         String   // "lost" | "found"
+  title        String
+  description  String
+  category     String   @default("other")
+  color        String?
+  brand        String?
+  aiAttributes String?  // JSON string of extracted hidden/distinguishing attributes
+  embedding    String?  // JSON float[] vector embedding for cosine similarity
+  imagePath    String?
+  zoneId       String
+  occurredAt   DateTime
+  status       String   @default("open") // "open" | "matched" | "pending_pickup" | "recovered" | "archived"
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  reporter     User        @relation("ReporterItems", fields: [reporterId], references: [id], onDelete: Cascade)
+  zone         Zone        @relation(fields: [zoneId], references: [id])
+  lostMatches  ItemMatch[] @relation("LostItemMatches")
+  foundMatches ItemMatch[] @relation("FoundItemMatches")
+
+  @@index([type, status])
+  @@index([zoneId])
+  @@index([occurredAt])
+  @@index([reporterId])
+}
+
+model ItemMatch {
+  id                  String   @id @default(uuid())
+  lostItemId          String
+  foundItemId         String
+  similarityScore     Float
+  spatiotemporalScore Float
+  overallConfidence   Float
+  matchReasoning      String
+  status              String   @default("suggested") // "suggested" | "verifying" | "verified" | "approved" | "rejected"
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  lostItem      Item                   @relation("LostItemMatches", fields: [lostItemId], references: [id], onDelete: Cascade)
+  foundItem     Item                   @relation("FoundItemMatches", fields: [foundItemId], references: [id], onDelete: Cascade)
+  verifications VerificationChallenge[]
+  handoverToken HandoverToken?
+
+  @@unique([lostItemId, foundItemId])
+  @@index([status])
+  @@index([overallConfidence])
+}
+
+model VerificationChallenge {
+  id           String   @id @default(uuid())
+  matchId      String
+  questions    String   // JSON string of AI-generated challenge questions
+  answers      String?  // JSON string of owner's submitted answers
+  aiEvaluation String?  // JSON string of AI grading rationale
+  aiScore      Float?
+  status       String   @default("pending") // "pending" | "submitted" | "passed" | "failed"
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  match ItemMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, status])
+}
+
+model HandoverToken {
+  id         String    @id @default(uuid())
+  matchId    String    @unique
+  pinCode    String
+  qrPayload  String    @unique
+  approvedBy String
+  expiresAt  DateTime
+  redeemedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  match ItemMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  admin User      @relation("AdminApprovals", fields: [approvedBy], references: [id])
+
+  @@index([pinCode])
+  @@index([qrPayload])
+}
+
+model Notification {
+  id             String   @id @default(uuid())
+  userId         String
+  title          String
+  message        String
+  type           String   // "match_found" | "verification_required" | "pickup_ready" | "system"
+  relatedMatchId String?
+  isRead         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  actorType  String   // "user" | "admin" | "ai_agent"
+  action     String
+  entityType String
+  entityId   String
+  metadata   String?  // JSON string
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}

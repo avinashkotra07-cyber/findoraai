@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #060913;
+  --surface-glass: rgba(15, 23, 42, 0.58);
+  --border-glass: rgba(148, 163, 184, 0.14);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #060913;
+  color: #f8fafc;
+}
+
+body {
+  background-color: #060913;
+  color: #f8fafc;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+.font-mono-code {
+  font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+}
+
+.glass-card {
+  background: rgba(13, 19, 36, 0.65);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.55);
+}
+
+.glass-card-hover {
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.glass-card-hover:hover {
+  border-color: rgba(99, 102, 241, 0.42);
+  box-shadow: 0 24px 60px -12px rgba(99, 102, 241, 0.22);
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, #e0e7ff 0%, #6366f1 42%, #06b6d4 78%, #10b981 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes scanBeam {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(400%);
+  }
+}
+
+.animate-scan-beam {
+  animation: scanBeam 2.2s linear infinite;
+}
